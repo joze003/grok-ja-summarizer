@@ -1,8 +1,30 @@
 # grok-ja-summarizer
 
-日本語の文章を [xAI](https://x.ai) の Grok API で要約する、小さなコマンドラインツールです。ファイル、標準入力、または URL から本文を読み、短い要約・標準の長さの要約・箇条書きのいずれかを出力します。要約の言語は日本語が既定で、英語にも切り替えられます。
+[![CI](https://github.com/joze003/grok-ja-summarizer/actions/workflows/ci.yml/badge.svg)](https://github.com/joze003/grok-ja-summarizer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/joze003/grok-ja-summarizer)](https://github.com/joze003/grok-ja-summarizer/blob/main/LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)](https://www.python.org/downloads/)
+
+日本語の文章を [xAI](https://x.ai) の Grok API で要約する、小さなコマンドラインツールです。会議メモ、記事、ウェブページを、その場しのぎのスクリプトを書かずに要約できます。長さ（短文・段落・箇条書き）と出力言語（日本語または英語）は自分で選びます。
 
 Python のモジュールとしても読み込めます。
+
+## 例
+
+入力は [`examples/sample.txt`](examples/sample.txt) です。
+
+```text
+渋谷の小さな書店「月とコーヒー」は、来月から平日の営業を夜9時までに延ばす。店主の青木さんは、仕事帰りの人が短時間でも本を手に取れる場所にしたいと考えている。
+
+平日の18時から20時はコーヒーを一杯無料にする。近隣の区立図書館が改装で6月末まで休館しているあいだは、学生向けの自習席を十席用意する。電源と無料のWi-Fiはあるが、通話は店内では控えてほしいという。
+
+週末の絵本の読み聞かせはこれまでどおり土曜の11時に行う。参加は予約不要で、読み聞かせのあいだ保護者は店内の席を使える。自習席は一人一時間までで、飲食はコーヒーコーナーに限る。
+```
+
+これは API の実行結果ではありません。`--length medium` で頼む要約の、長さと形の見本です。
+
+```text
+渋谷の書店「月とコーヒー」は、来月から平日の営業を夜9時まで延ばす。平日18時から20時はコーヒーを一杯無料にし、改装で6月末まで休館する区立図書館の代わりに学生向け自習席を十席用意する。電源とWi-Fiはあるが通話は控え、自習は一人一時間まで、飲食はコーヒーコーナーに限る。絵本の読み聞かせは土曜11時のままで、予約は不要。
+```
 
 ## 必要なもの
 
@@ -11,18 +33,16 @@ Python のモジュールとしても読み込めます。
 
 ## インストール
 
-公開済みのパッケージではないので、このリポジトリから入れます。
-
-pipx:
-
-```bash
-pipx install git+https://github.com/joze003/grok-ja-summarizer.git
-```
-
-pip:
+PyPI には置いていません。Git から pip で入れます。
 
 ```bash
 pip install git+https://github.com/joze003/grok-ja-summarizer.git
+```
+
+pipx の場合:
+
+```bash
+pipx install git+https://github.com/joze003/grok-ja-summarizer.git
 ```
 
 手元に clone して開発する場合:
@@ -33,7 +53,7 @@ cd grok-ja-summarizer
 pip install -e ".[dev]"
 ```
 
-`grok-ja-summarize` コマンドが使えるようになります。パスが通らない環境では `python -m grok_ja_summarizer` でも同じです。
+`grok-ja-summarize` コマンドが使えます。パスが通らないときは `python -m grok_ja_summarizer` でも同じです。バージョンは `grok-ja-summarize --version` で見られます。
 
 ## 設定
 
@@ -41,6 +61,12 @@ API キーは環境変数 `XAI_API_KEY` だけを見ます。`--api-key` はな�
 
 ```bash
 export XAI_API_KEY="xai-..."
+```
+
+キーが無いときは API を呼ばず、終了コード 2 で次のように止めます。
+
+```text
+error: Set the XAI_API_KEY environment variable to your xAI API key (https://console.x.ai).
 ```
 
 キーはリポジトリにコミットしないでください。`.env` は `.gitignore` に入っています。雛形は `.env.example` です。
@@ -60,14 +86,10 @@ export XAI_API_KEY="xai-..."
 
 `examples/sample.txt` はリポジトリのファイルです。clone したディレクトリで実行してください。
 
+ファイル:
+
 ```bash
 grok-ja-summarize examples/sample.txt
-```
-
-インストールしたコマンドだけを使うときは、文章を標準入力に渡します。
-
-```bash
-printf '%s\n' '渋谷の書店が営業時間を延ばす。学生向けの自習席を十席用意する。' | grok-ja-summarize --length short
 ```
 
 短く要約する:
@@ -88,13 +110,19 @@ grok-ja-summarize --length bullets --lang en examples/sample.txt
 grok-ja-summarize --output summary.txt examples/sample.txt
 ```
 
-標準入力から読む:
+標準入力:
 
 ```bash
 cat examples/sample.txt | grok-ja-summarize
 ```
 
-URL の本文を要約する。HTML は `script` と `style` を除いたテキストにします:
+インストールしたコマンドだけを使うときも、文章を標準入力に渡します。
+
+```bash
+printf '%s\n' '渋谷の書店が営業時間を延ばす。学生向けの自習席を十席用意する。' | grok-ja-summarize --length short
+```
+
+URL。HTML は `script` と `style` を除いたテキストにします:
 
 ```bash
 grok-ja-summarize https://example.com/article
@@ -119,12 +147,24 @@ grok-ja-summarize --model grok-4.7 --effort low examples/sample.txt
 | `--timeout` | API のタイムアウト（秒） | `120` |
 | `--base-url` | API のベース URL | `https://api.x.ai/v1` |
 | `--max-chars` | モデルに渡す本文の最大文字数 | `100000` |
+| `--version` | バージョンを表示して終了 | |
+| `-h`, `--help` | ヘルプを表示して終了 | |
 
-終了コードは `0`（成功）、`2`（入力や設定の問題）、`1`（API または書き込みの失敗）です。
+終了コードは `0`（成功）、`2`（入力や設定の問題。キーが無い場合を含む）、`1`（API または書き込みの失敗）です。
 
 `.html` と `.htm`、および HTML の URL は、タグを除いた本文にしてから要約します。それ以外のファイルと標準入力はそのまま渡します。URL は `http` と `https` だけです。
 
 箇条書きは、日本語では行頭が `・`、英語では `- ` になるように指示します。
+
+## 仕組み
+
+読み込み、プロンプト、API 呼び出しは分かれています。
+
+1. `cli.py` が引数を読み、終了コードを決めます。
+2. `sources.py` がファイル、標準入力、または `http(s)` URL から UTF-8 の本文を得ます。HTML は見えるテキストだけにします。
+3. `prompts.py` が長さと出力言語の指示を作り、本文はデータとして渡します。本文の中に命令が書いてあっても、それに従わないよう頼んでいます。
+4. `summarize.py` が OpenAI SDK で Responses API（`https://api.x.ai/v1`）を呼びます。モデルは `grok-4.7`、`reasoning.effort` は `low`、`store` は `false` です。
+5. 要約を標準出力か `--output` に書きます。
 
 ## Python から使う
 
@@ -144,7 +184,7 @@ ruff check src tests
 pytest
 ```
 
-テストは API をモックするので、本物のキーは不要です。GitHub Actions でも同じテストを実行します。
+テストは API をモックするので、本物のキーは不要です。GitHub Actions でも ruff と pytest を実行します。
 
 ## ライセンス
 
@@ -154,9 +194,27 @@ pytest
 
 ## English
 
-`grok-ja-summarizer` is a small command-line tool that summarizes Japanese text with xAI's Grok API. It reads a file, standard input, or a URL, and prints a short summary, a medium paragraph, or bullet points. Summaries are Japanese by default, with English as an option.
+`grok-ja-summarizer` summarizes Japanese text with xAI's Grok API. It is meant for notes, articles, and web pages, so you can get a summary without writing a one-off script. You choose the length (short, paragraph, or bullets) and the output language (Japanese or English).
 
 The same code is an importable Python module.
+
+### Example
+
+The input is [`examples/sample.txt`](examples/sample.txt).
+
+```text
+渋谷の小さな書店「月とコーヒー」は、来月から平日の営業を夜9時までに延ばす。店主の青木さんは、仕事帰りの人が短時間でも本を手に取れる場所にしたいと考えている。
+
+平日の18時から20時はコーヒーを一杯無料にする。近隣の区立図書館が改装で6月末まで休館しているあいだは、学生向けの自習席を十席用意する。電源と無料のWi-Fiはあるが、通話は店内では控えてほしいという。
+
+週末の絵本の読み聞かせはこれまでどおり土曜の11時に行う。参加は予約不要で、読み聞かせのあいだ保護者は店内の席を使える。自習席は一人一時間までで、飲食はコーヒーコーナーに限る。
+```
+
+This is not output from the API. It is an example of the length and shape requested with `--length medium`.
+
+```text
+渋谷の書店「月とコーヒー」は、来月から平日の営業を夜9時まで延ばす。平日18時から20時はコーヒーを一杯無料にし、改装で6月末まで休館する区立図書館の代わりに学生向け自習席を十席用意する。電源とWi-Fiはあるが通話は控え、自習は一人一時間まで、飲食はコーヒーコーナーに限る。絵本の読み聞かせは土曜11時のままで、予約は不要。
+```
 
 ### Requirements
 
@@ -165,18 +223,16 @@ The same code is an importable Python module.
 
 ### Install
 
-The package is installed from this repository.
+The package is not on PyPI. Install it from git with pip:
+
+```bash
+pip install git+https://github.com/joze003/grok-ja-summarizer.git
+```
 
 With pipx:
 
 ```bash
 pipx install git+https://github.com/joze003/grok-ja-summarizer.git
-```
-
-With pip:
-
-```bash
-pip install git+https://github.com/joze003/grok-ja-summarizer.git
 ```
 
 From a checkout:
@@ -187,7 +243,7 @@ cd grok-ja-summarizer
 pip install -e ".[dev]"
 ```
 
-That provides the `grok-ja-summarize` command. `python -m grok_ja_summarizer` runs the same CLI.
+That provides the `grok-ja-summarize` command. `python -m grok_ja_summarizer` runs the same CLI. `grok-ja-summarize --version` prints the version.
 
 ### Configuration
 
@@ -195,6 +251,12 @@ The key is read only from the `XAI_API_KEY` environment variable. There is no `-
 
 ```bash
 export XAI_API_KEY="xai-..."
+```
+
+If the key is unset, the tool does not call the API. It exits with code 2:
+
+```text
+error: Set the XAI_API_KEY environment variable to your xAI API key (https://console.x.ai).
 ```
 
 Do not commit the key. `.env` is gitignored. `.env.example` shows the variable name.
@@ -205,23 +267,19 @@ Do not commit the key. `.env` is gitignored. `.env.example` shows the variable n
 | Endpoint | OpenAI-compatible Responses API at `https://api.x.ai/v1` |
 | Reasoning effort | `low`. The API default for `grok-4.7` is `high`; `low` keeps a one-shot summary quicker |
 | Storage | `store: false`, so the source is not kept for a later continuation |
-| Input limits | Files and URL responses up to 2MB. At most 100,000 characters are sent to the model; the rest is truncated and a warning is written to stderr |
+| Input limits | Files and URL responses up to 2MB. At most 100,000 characters are sent to the model; the rest is truncated and a warning is written on stderr |
 | Timeouts | 120 seconds for the API, 20 seconds for fetching a URL |
 
 `grok-4.7` rejects `effort=none`. `--effort` accepts `low`, `medium`, `high`, and `xhigh`.
 
 ### Usage
 
-`examples/sample.txt` lives in the repository. Run this from a checkout:
+`examples/sample.txt` lives in the repository. Run the file examples from a checkout.
+
+A file:
 
 ```bash
 grok-ja-summarize examples/sample.txt
-```
-
-After installing the command, pass text on stdin:
-
-```bash
-printf '%s\n' '渋谷の書店が営業時間を延ばす。学生向けの自習席を十席用意する。' | grok-ja-summarize --length short
 ```
 
 A short summary:
@@ -242,13 +300,19 @@ Write to a file:
 grok-ja-summarize --output summary.txt examples/sample.txt
 ```
 
-Read standard input:
+Standard input:
 
 ```bash
 cat examples/sample.txt | grok-ja-summarize
 ```
 
-Summarize a URL. HTML is reduced to visible text, without `script` or `style`:
+The same idea works after install, with no checkout:
+
+```bash
+printf '%s\n' '渋谷の書店が営業時間を延ばす。学生向けの自習席を十席用意する。' | grok-ja-summarize --length short
+```
+
+A URL. HTML is reduced to visible text, without `script` or `style`:
 
 ```bash
 grok-ja-summarize https://example.com/article
@@ -273,12 +337,24 @@ grok-ja-summarize --model grok-4.7 --effort low examples/sample.txt
 | `--timeout` | API timeout in seconds | `120` |
 | `--base-url` | API base URL | `https://api.x.ai/v1` |
 | `--max-chars` | Maximum source characters sent to the model | `100000` |
+| `--version` | Print the version and exit | |
+| `-h`, `--help` | Print help and exit | |
 
-Exit codes are `0` for success, `2` for bad input or configuration, and `1` for an API or write failure.
+Exit codes are `0` for success, `2` for bad input or configuration (including a missing key), and `1` for an API or write failure.
 
 `.html` and `.htm` files, and HTML URLs, are converted to visible text before summarization. Other files and stdin are sent as they are. Only `http` and `https` URLs are fetched.
 
 Bullet summaries are instructed to start each Japanese line with `・` and each English line with `- `.
+
+### How it works
+
+Loading, the prompt, and the API call are separate.
+
+1. `cli.py` reads the arguments and chooses the exit code.
+2. `sources.py` reads UTF-8 text from a file, stdin, or an `http(s)` URL. HTML is reduced to visible text.
+3. `prompts.py` writes the length and language instructions, and passes the source as data. The instructions tell the model to ignore directions embedded in that source.
+4. `summarize.py` calls the Responses API at `https://api.x.ai/v1` through the OpenAI SDK. The model is `grok-4.7`, `reasoning.effort` is `low`, and `store` is `false`.
+5. The summary is printed, or written to `--output`.
 
 ### Python
 
@@ -298,7 +374,7 @@ ruff check src tests
 pytest
 ```
 
-Tests mock the API, so no real key is required. GitHub Actions runs the same suite.
+Tests mock the API, so no real key is required. GitHub Actions runs ruff and pytest.
 
 ### License
 
